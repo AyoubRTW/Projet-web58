@@ -1,0 +1,4 @@
+import {RoomGrid} from './Operations';
+import EntityPage from '../components/EntityPage';
+import {money} from '../data';
+export default function RoomPage(props){return <><RoomGrid data={props.data}/><EntityPage {...props} title="Rooms" description="Manage your room inventory, nightly rates and availability." fields={[{key:'room_number',label:'Room number'},{key:'room_type',label:'Room type',options:['Single','Double','Suite']},{key:'price',label:'Nightly price (MAD)',type:'number',min:1,step:0.01},{key:'status',label:'Status',options:['Available','Occupied','Maintenance']}]} columns={[{key:'room_number',label:'Room'},{key:'room_type',label:'Type'},{key:'price',label:'Nightly rate',render:r=>money(r.price)},{key:'status',label:'Status'}]} validate={(r,id)=>props.items.some(x=>x.id!==id&&x.room_number===r.room_number)?'Room number already exists.':r.price<=0?'Price must be positive.':null}/></>}
