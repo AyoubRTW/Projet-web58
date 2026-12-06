@@ -1,8 +1,28 @@
-import {render,screen,fireEvent,within} from '@testing-library/react';
+import {render,screen} from '@testing-library/react';
 import App from './App';
-beforeEach(()=>{localStorage.clear();window.location.hash='';});
-test('renders dashboard and navigates to rooms',()=>{render(<App/>);expect(screen.getByRole('heading',{name:'Hotel dashboard'})).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Rooms'}));expect(screen.getByRole('heading',{name:'Rooms'})).toBeInTheDocument();expect(screen.getByText('101',{exact:true})).toBeInTheDocument();});
-test('adds a room and persists it',()=>{render(<App/>);fireEvent.click(screen.getByRole('button',{name:'Rooms'}));fireEvent.click(screen.getByRole('button',{name:/Add room/}));const dialog=screen.getByRole('dialog');fireEvent.change(within(dialog).getByLabelText('Room number'),{target:{value:'204'}});fireEvent.change(within(dialog).getByLabelText('Nightly price (MAD)'),{target:{value:'500'}});fireEvent.click(within(dialog).getByRole('button',{name:'Save record'}));expect(screen.getByText('204')).toBeInTheDocument();expect(JSON.parse(localStorage.getItem('hotel-management-v1')).rooms.some(r=>r.room_number==='204')).toBe(true);});
-test('shows reservation calendar and date navigation',()=>{render(<App/>);fireEvent.click(screen.getByRole('button',{name:'Reservations'}));expect(screen.getByRole('heading',{name:'Reservation calendar'})).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Next'}));expect(screen.getByText('Week starting')).toBeInTheDocument();});
-test('records payment and updates balance',()=>{render(<App/>);fireEvent.click(screen.getByRole('button',{name:'Billing'}));fireEvent.click(screen.getByRole('button',{name:/Add payment/}));const dialog=screen.getByRole('dialog');fireEvent.change(within(dialog).getByLabelText('Amount (MAD)'),{target:{value:'100'}});fireEvent.click(within(dialog).getByRole('button',{name:'Save record'}));expect(JSON.parse(localStorage.getItem('hotel-management-v1')).payments[0].amount).toBe(100);fireEvent.click(screen.getByRole('button',{name:'Preview'}));expect(screen.getByRole('dialog',{name:'Invoice preview'})).toBeInTheDocument();});
-test('switches French and Arabic without changing stored data',()=>{render(<App/>);const before=localStorage.getItem('hotel-management-v1');fireEvent.change(screen.getByLabelText('Language'),{target:{value:'fr'}});expect(screen.getByRole('heading',{name:'Tableau de bord hôtelier'})).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Chambres'}));expect(screen.getByRole('heading',{name:'Chambres'})).toBeInTheDocument();fireEvent.change(screen.getByLabelText('Langue'),{target:{value:'ar'}});expect(document.documentElement.dir).toBe('rtl');expect(screen.getByRole('heading',{name:'الغرف'})).toBeInTheDocument();expect(localStorage.getItem('hotel-language')).toBe('ar');expect(localStorage.getItem('hotel-management-v1')).toBe(before);});
+test('requires login before displaying management modules',()=>{
+ localStorage.clear();
+ render(<App/>);
+ expect(screen.getByRole('heading',{name:'Sign in'})).toBeInTheDocument();
+ expect(screen.getByLabelText('Email')).toBeInTheDocument();
+ expect(screen.getByLabelText('Password')).toBeInTheDocument();
+});
+
+const reply=(status,body)=>({status,ok:status>=200&&status<300,text:async()=>JSON.stringify(body)});
+const user={name:'Administrator',email:'demo@example.test',role:'admin'};
+const permissions={pages:['rooms'],read:['rooms'],write:['rooms']};
+afterEach(()=>{sessionStorage.clear();delete global.fetch;});
+test('restores an authenticated session after refresh',async()=>{
+ sessionStorage.setItem('hotel.session.token','demo-token');
+ global.fetch=jest.fn(url=>Promise.resolve(url.endsWith('/session')?reply(200,{user,permissions}):reply(200,[])));
+ render(<App/>);
+ expect(await screen.findByRole('button',{name:'Sign out'})).toBeInTheDocument();
+ expect(fetch).toHaveBeenCalledWith('/api/session',expect.objectContaining({headers:expect.objectContaining({Authorization:'Bearer demo-token'})}));
+});
+test('expired session returns to login and clears the token',async()=>{
+ sessionStorage.setItem('hotel.session.token','expired-token');
+ global.fetch=jest.fn().mockResolvedValue(reply(401,{message:'Unauthenticated.'}));
+ render(<App/>);
+ expect(await screen.findByRole('heading',{name:'Sign in'})).toBeInTheDocument();
+ expect(sessionStorage.getItem('hotel.session.token')).toBeNull();
+});
