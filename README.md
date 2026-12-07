@@ -59,6 +59,7 @@ Le backend assure la gestion des données, la logique métier et la sécurisatio
 - **Langage :** PHP
 - **Base de données :** MySQL
 - **Architecture :** MVC
-- **Communication :** API REST / JSON
+- **Communication :** API REST / JSON.
+- **Client HTTP :** Axios.
 - **Authentification :** Laravel Sanctum
 - **Gestion des dépendances :** Composer
