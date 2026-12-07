@@ -39,6 +39,9 @@ _ Interface responsive et navigation dynamique.
 
 Le backend assure la gestion des données, la logique métier et la sécurisation du système de gestion hôtelière. Développé avec Laravel, il communique avec le frontend React via une API REST et utilise MySQL pour le stockage des données.
 
+Debut a 12/02/26
+Términé a 12/05/26
+
 ### Fonctionnalités
 
 - Authentification sécurisée avec Laravel Sanctum.
